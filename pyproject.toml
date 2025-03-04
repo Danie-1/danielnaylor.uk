@@ -10,4 +10,9 @@ dependencies = [
     "python-dotenv>=1.0.1",
     "bootstrap-flask>=2.4.1",
     "beautifulsoup4>=4.12.3",
+    "flask-flatpages>=0.8.3",
+    "pygments>=2.19.1",
+    "markdown>=3.7",
+    "markupsafe>=3.0.2",
+    "pymdown-extensions>=10.14.3",
 ]

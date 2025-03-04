@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block styles %}
+{{ super() }}
+<style>
+  h1, h2, h3, h4, h5, h6 {
+    margin-bottom: 1.5rem !important;
+  }
+  .codehilite.inline {
+    padding: 0.25rem;
+  }
+  .codehilite.display {
+    padding: 1rem;
+    border-radius: 0.3rem;
+    margin-bottom: 1rem;
+    pre {
+      margin-bottom: 0;
+    }
+    .linenos {
+      padding-right: 0.75rem;
+      .normal {
+        background-color: unset !important;
+      }
+    }
+  }
+</style>
+{% endblock %}
+
+{% block title %}Daniel Naylor's Blog{% endblock %}
+
+{% block headextra %}
+<link rel="stylesheet" href="{{ url_for('pygments_css') }}">
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<script>
+  window.MathJax = {
+    tex: {
+      inlineMath: [ ["\\(","\\)"] ],
+      displayMath: [ ["\\[","\\]"] ],
+      processEscapes: true,
+      processEnvironments: true
+      packages: {'[+]': ['amscd']}
+    },
+    options: {
+      ignoreHtmlClass: ".*",
+      processHtmlClass: "arithmatex"
+    }
+  };
+</script>
+{% endblock %}
+
+{% block content %}
+<h1 class="mb-2">{{ page.meta.title }}</h1>
+<h6 class="mb-3 text-muted">Published: {{ page.meta.published }}{% if page.meta.edited %}, Edited: {{ page.meta.edited }}{% endif %}</h6>
+{{ page }}
+{% endblock %}
