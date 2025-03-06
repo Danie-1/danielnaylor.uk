@@ -1,35 +1,17 @@
-{% extends "base.html" %}
+{% extends "blog_base.html" %}
 {% block title %}Daniel Naylor's Blog{% endblock %}
 
-{% block styles %}
-{{ super() }}
-<style>
-  .ellipsis-overflow {
-    max-height: 4.5rem;
-    -webkit-line-clamp: 3;
-    overflow: hidden;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-  }
-</style>
-{% endblock %}
-
 {% block content %}
-<h1 class="mb-3">All Posts</h1>
+<h1 class="mb-3">Blog</h1>
+
+<p>The thing below says "latest posts", but really should be read as "all posts".</p>
+
+<h2 class="mb-3">Latest Posts</h2>
 
 {% if posts %}
   <div class="row">
   {% for post in posts %}
-    <div class="col-12 col-md-6 p-2" style="height: 10.2rem;">
-      <div class="card h-100">
-        <div class="card-body py-2">
-          <h5 class="card-title"><a href="{{ post.path }}">{{ post.meta.title }}</a></h5>
-          <!-- <h6 class="card-subtitle mb-2 text-muted">Published: {{ post.meta.published }}{% if post.meta.edited %}, Edited: {{ post.meta.edited }}{% endif %}</h6> -->
-          <h6 class="card-subtitle mb-2 text-muted">Published: {{ post.meta.published }}</h6>
-          <p class="card-text ellipsis-overflow">{{ post.meta.summary }}</p>
-        </div>
-      </div>
-    </div>
+    {% include "blog_page_card.html" %}
   {% endfor %}
   </div>
 {% else %}

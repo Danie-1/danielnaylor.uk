@@ -1,6 +1,7 @@
 title: Test post.
 author: Daniel Naylor
 published: 2025-03-01
+edited: 2025-03-02
 summary: This is a summary
     of a blog post.
 

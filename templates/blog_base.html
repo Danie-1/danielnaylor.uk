@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block styles %}
+{{ super() }}
+<style>
+  .ellipsis-overflow {
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    p:last-child {
+      margin-bottom: 0;
+    }
+  }
+  .card-title>a {
+    text-decoration: none;
+  }
+  .tags {
+    span {
+      font-style: italic;
+      padding: 0.25rem 0.5rem 0.25rem 0;
+    }
+    li {
+      list-style-type: none;
+      background-color: var(--bs-secondary-bg);
+      padding: 0.125rem 0.5rem;
+      margin: 0.125rem 0.25rem 0.25rem 0rem;
+      border-radius: 0.25rem;
+      text-wrap: nowrap;
+    }
+    margin-bottom: 0.25rem;
+    flex-wrap: wrap;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    margin-bottom: 1.5rem !important;
+  }
+  .codehilite.inline {
+    padding: 0.25rem;
+  }
+  .codehilite.display {
+    padding: 1rem;
+    border-radius: 0.3rem;
+    margin-bottom: 1rem;
+    pre {
+      margin-bottom: 0;
+    }
+    .linenos {
+      padding-right: 0.75rem;
+      .normal {
+        background-color: unset !important;
+      }
+    }
+  }
+</style>
+{% endblock %}
+
+{% block headextra %}
+<link rel="stylesheet" href="{{ url_for('pygments_css') }}">
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<script>
+  window.MathJax = {
+    tex: {
+      inlineMath: [ ["\\(","\\)"] ],
+      displayMath: [ ["\\[","\\]"] ],
+      processEscapes: true,
+      processEnvironments: true
+      packages: {'[+]': ['amscd']}
+    },
+    options: {
+      ignoreHtmlClass: ".*",
+      processHtmlClass: "arithmatex"
+    }
+  };
+</script>
+{% endblock %}

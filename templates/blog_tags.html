@@ -1,0 +1,16 @@
+{% extends "blog_base.html" %}
+{% block title %}Daniel Naylor's Blog{% endblock %}
+
+{% block content %}
+<h1 class="mb-3">Posts matching “{{ tag }}”</h1>
+
+{% if posts %}
+  <div class="row">
+  {% for post in posts %}
+    {% include "blog_page_card.html" %}
+  {% endfor %}
+  </div>
+{% else %}
+  <p>No posts match this tag.</p>
+{% endif %}
+{% endblock %}

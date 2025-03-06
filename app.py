@@ -1,3 +1,4 @@
+import functools
 import os
 import re
 import pickle
@@ -6,7 +7,9 @@ from pathlib import Path
 from dotenv import load_dotenv
 from flask import Flask, Response, abort, redirect, render_template, send_file, url_for
 from flask_bootstrap import Bootstrap5
-from flask_flatpages import FlatPages, pygments_style_defs
+from flask_flatpages import FlatPages, pygmented_markdown, pygments_style_defs
+import jinja2
+from markupsafe import Markup
 
 from generate_webpage import (
     BASE_FOLDER,
@@ -23,13 +26,27 @@ app = Flask(__name__)
 Bootstrap5(app)
 app.config["FLATPAGES_ROOT"] = "blog"
 app.config["FLATPAGES_EXTENSION"] = [".md"]
-app.config["FLATPAGES_MARKDOWN_EXTENSIONS"] = ["codehilite", "pymdownx.inlinehilite", "pymdownx.arithmatex"]
+app.config["FLATPAGES_MARKDOWN_EXTENSIONS"] = [
+    "codehilite",
+    "pymdownx.inlinehilite",
+    "pymdownx.arithmatex",
+]
 app.config["FLATPAGES_EXTENSION_CONFIGS"] = {
     "codehilite": {"pygments_style": "gruvbox-dark", "css_class": "codehilite display"},
     "pymdownx.inlinehilite": {"css_class": "codehilite inline"},
     "pymdownx.arithmatex": {"generic": True},
 }
 pages = FlatPages(app)
+
+
+@app.template_filter("md")
+def markdown_filter(markdown: str) -> str:
+    return Markup(pygmented_markdown(markdown, pages))
+
+
+@app.template_filter("title")
+def title_filter(markdown: str) -> str:
+    return markdown_filter(markdown_filter(markdown))[3:-4]
 
 
 def html_url_to_file_url(year: str, term: str, course: str) -> Path | None:
@@ -182,11 +199,24 @@ def blog_home():
     return render_template("blog_home.html", posts=latest[:10])
 
 
+@app.route("/blog/tags/<tag>")
+def blog_tags(tag: str):
+    blog_posts = (
+        p
+        for p in pages
+        if "published" in p.meta
+        and p.meta.get("tags")
+        and tag.replace("-", " ") in p.meta["tags"].split(", ")
+    )
+    matching = sorted(blog_posts, reverse=True, key=lambda p: p.meta["published"])
+    return render_template("blog_tags.html", posts=matching, tag=tag.replace("-", " "))
+
+
 @app.route("/blog/<path:path>")
 def blog_page(path: str):
-    page = pages.get_or_404(path)
-    template = page.meta.get("template", "blog_page.html")
-    return render_template(template, page=page)
+    post = pages.get_or_404(path)
+    template = post.meta.get("template", "blog_page.html")
+    return render_template(template, post=post)
 
 
 @app.route("/pygments.css")
