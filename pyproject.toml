@@ -5,7 +5,7 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "flask>=3.1.0",
+    "flask[async]>=3.1.0",
     "gunicorn>=23.0.0",
     "python-dotenv>=1.0.1",
     "bootstrap-flask>=2.4.1",
@@ -15,4 +15,12 @@ dependencies = [
     "markdown>=3.7",
     "markupsafe>=3.0.2",
     "pymdown-extensions>=10.14.3",
+    "flask-wtf>=1.2.2",
+    "aerich[toml]>=0.7,<0.8",
+    "tortoise-orm>=0.24.2",
 ]
+
+[tool.aerich]
+tortoise_orm = "blog_comments.TORTOISE_ORM"
+location = "./migrations"
+src_folder = "./."

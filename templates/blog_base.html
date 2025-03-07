@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from 'bootstrap4/utils.html' import render_icon %}
 
 {% block styles %}
 {{ super() }}
@@ -12,8 +13,11 @@
       margin-bottom: 0;
     }
   }
-  .card-title>a {
+  .card-title>a, .post a {
     text-decoration: none;
+  }
+  .card-title>a:hover, .post a:hover {
+    text-decoration: underline;
   }
   .tags {
     span {
@@ -27,20 +31,25 @@
       margin: 0.125rem 0.25rem 0.25rem 0rem;
       border-radius: 0.25rem;
       text-wrap: nowrap;
+      a {
+        text-decoration: none;
+      }
     }
     margin-bottom: 0.25rem;
     flex-wrap: wrap;
   }
   h1, h2, h3, h4, h5, h6 {
-    margin-bottom: 1.5rem !important;
+    margin-bottom: 0.5rem !important;
   }
-  .codehilite.inline {
+  code.highlight {
     padding: 0.25rem;
+    border-radius: 0.125rem;
   }
-  .codehilite.display {
-    padding: 1rem;
+  div.highlight {
+    padding: 0.5rem 0.6rem;
     border-radius: 0.3rem;
     margin-bottom: 1rem;
+    position: relative;
     pre {
       margin-bottom: 0;
     }
@@ -51,25 +60,200 @@
       }
     }
   }
+  blockquote {
+    padding-left: 1rem;
+    position: relative;
+  }
+  blockquote>:first-child:before {
+    content: "";
+    position: absolute;
+    left: 0;
+    height: 100%;
+    border-radius: 0.2rem;
+    background-color: var(--bs-secondary-bg);
+    width: 0.4rem;
+  }
+  .highlighttable {
+    display: block;
+    overflow: scroll;
+    max-width: calc(100% - 2rem);
+  }
+  .highlight>pre {
+    max-width: calc(100% - 2rem);
+  }
+  .copy-btn {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    border: none;
+    img {
+      width: 100%;
+    }
+    border-radius: 0.15rem;
+    padding: 0rem 0.35rem 0.2rem 0.35rem;
+    text-align: center;
+    color: var(--bs-gray);
+  }
+  .copy-btn:hover {
+    background-color: #00000011;
+  }
+  [data-bs-theme="dark"] {
+    .copy-btn:hover {
+      background-color: #FFFFFF11;
+    }
+  }
+  .comment-textarea {
+    height: 10rem;
+    font-family: var(--bs-font-monospace) !important;
+  }
+  .replies {
+    padding-top: 0.5rem;
+  }
+  :root {
+    --target-highlight: #FFFFC5;
+  }
+  [data-bs-theme="dark"] {
+    --target-highlight: #61614B;
+  }
+  .comment {
+    position: relative;
+  }
+  .comment:target {
+    background-color: var(--target-highlight);
+  }
+  .comment-interact {
+    position: absolute;
+    top: 0.5rem;
+    right: 0rem;
+    svg {
+      margin-bottom: 0.5rem;
+    }
+  }
+  #preview:empty {
+    display: none;
+  }
+  #preview {
+    background-color: var(--target-highlight);
+  }
+  .author {
+    margin-right: 0.5rem;
+  }
+  .result-box {
+    padding: 0.75rem 1rem;
+    :last-child {
+      margin-bottom: 0;
+    }
+    margin-bottom: 1rem;
+    position: relative;
+  }
+  .result-box:target:before {
+    width: 100%;
+    height: 100%;
+    background-color: var(--target-highlight);
+    position: absolute;
+    top: 0;
+    left: 0;
+    content: "";
+    opacity: 0;
+    animation: anchorfade 2s;
+  }
+  @keyframes anchorfade {
+   from { opacity: 0.6; }
+   to { opacity: 0; }
+  }
+  .result-title, .proof-title {
+    margin-right: 0.25rem;
+  }
+  .corollary, .lemma, .proposition, .theorem {
+    background-color: #8F00FF18;
+  }
+  .example, .remark, .note {
+    background-color: #FA807218;
+  }
+  .definition, .notation {
+    background-color: #0000FF18;
+  }
+  .warning {
+    background-color: #FF000099;
+  }
+  [data-bs-theme="dark"] .warning {
+    background-color: #FF000055;
+  }
+  .conjecture {
+    background-color: #00FF0033;
+  }
+  [data-bs-theme="dark"] .conjecture {
+    background-color: #00FF0011;
+  }
+  .proof {
+    position: relative;
+  }
+  .proof:after {
+    content: "";
+    position: absolute;
+    bottom: 0.25rem;
+    right: 0.1rem;
+    height: 0.9rem;
+    width: 0.9rem;
+    border: 1px solid currentColor;
+  }
+  span.qed-space {
+    width: 1rem;
+    display: inline-block;
+  }
 </style>
 {% endblock %}
 
 {% block headextra %}
 <link rel="stylesheet" href="{{ url_for('pygments_css') }}">
-<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
 <script>
   window.MathJax = {
     tex: {
       inlineMath: [ ["\\(","\\)"] ],
       displayMath: [ ["\\[","\\]"] ],
       processEscapes: true,
-      processEnvironments: true
-      packages: {'[+]': ['amscd']}
+      processEnvironments: true,
+      macros: {
+        ent: "\\mathbf{H}",
+        Pbb: "\\mathbb{P}",
+      },
     },
     options: {
       ignoreHtmlClass: ".*",
       processHtmlClass: "arithmatex"
     }
   };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<script>
+  buttonSuccessInnerHTML = '{{ render_icon("clipboard-check-fill").replace("\n", "") }}';
+  buttonInnerHTML = '{{ render_icon("clipboard").replace("\n", "") }}';
+
+  function addCopyButton(div) {
+    const button = document.createElement("span");
+    button.classList = ["copy-btn"];
+    button.setAttribute("alt", "Copy to clipboard");
+    button.innerHTML = buttonInnerHTML;
+    code = div.querySelector("code");
+    button.onclick = () => {
+      var range = document.createRange();
+      range.selectNode(code);
+      window.getSelection().removeAllRanges();
+      window.getSelection().addRange(range);
+      document.execCommand("copy");
+      window.getSelection().removeAllRanges();
+      button.innerHTML = buttonSuccessInnerHTML;
+      setTimeout(() => {
+        button.innerHTML = buttonInnerHTML;
+      }, 1000);
+    };
+    div.prepend(button);
+  }
+
+  document.querySelectorAll("div.highlight").forEach(addCopyButton);
 </script>
 {% endblock %}

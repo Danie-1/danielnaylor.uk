@@ -1,12 +1,43 @@
 title: Test post.
 author: Daniel Naylor
-published: 2025-03-01
-edited: 2025-03-02
+published: 2025/03/01
+edited: 2025/03/02
 summary: This is a summary
     of a blog post.
 
 ---
 ## Subset
+
+hi
+@cref:1
+@nameref:1
+@ref:1
+@cref:2
+@nameref:2
+@ref:2
+hi
+
+/// result
+    type: conjecture
+    label: thm:eul
+
+Euler's Last Theorem
+
+This states that I can do stuff.
+///
+
+/// proof
+
+This is a test of whether proving stuff works.
+This is a test of whether proving stuff works.
+This is a test of whether...
+///
+
+/// result | Markov Inequality
+    type: theorem
+    
+Let $X$ be a random variable.
+///
 
 ### Test...
 
@@ -36,17 +67,19 @@ Does `#!py3 import pymdownx; pymdownx.__version__` code work well?
 
 Then I show you the code:
 
-    :::python hl_lines="1 2"
-    def test_highlighting(x: int) -> None:
-        ...
+```python {hl_lines="1 2"}
+def test_highlighting(x: int) -> None:
+    ...
 
-    def test_other(x: int) -> None:
-        ...
+def test_other(x: int) -> None:
+    ...
+```
 
 How about this?
 
-    :::bash
-    sudo apt-get install ssh
+```bash {title="My title."}
+sudo apt-get install ssh
+```
 
 Test:
 

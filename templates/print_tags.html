@@ -2,7 +2,7 @@
 <ul class="list-group list-group-horizontal tags">
   <span>Tags:</span>
   {% for tag in post.meta.tags.split(", ") %}
-    <li><a class="text-decoration-none" href="{{ url_for("blog_tags", tag=tag.replace(" ", "-")) }}">{{ tag }}</a></li>
+    <li><a href="{{ url_for("blog_tags", tag=tag.replace(" ", "-")) }}">{{ tag }}</a></li>
   {% endfor %}
 </ul>
 {% endif %}

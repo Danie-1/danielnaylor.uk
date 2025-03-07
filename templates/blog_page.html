@@ -1,10 +1,140 @@
 {% extends "blog_base.html" %}
+{% from 'bootstrap4/utils.html' import render_icon %}
 
 {% block title %}Daniel Naylor's Blog{% endblock %}
 
 {% block content %}
-<h1 class="mb-2">{{ post.meta.title|title }}</h1>
+<h1 class="mb-2" id="top">{{ post.meta.title|title }}</h1>
 <h6 class="mb-3 text-muted">Published: {{ post.meta.published }}{% if post.meta.edited %}, Edited: {{ post.meta.edited }}{% endif %}</h6>
 {% include "print_tags.html" %}
+{% if comments|length > 1 %}
+  <p><a href="#comments">{{ comments|length }} comments</a></p>
+{% elif comments %}
+  <p><a href="#comments">1 comment</a></p>
+{% else %}
+  <p><a href="#comments">No comments yet</a></p>
+{% endif %}
+<div class="post">
 {{ post }}
+</div>
+
+{# <hr class="mb-3 mt-4"/> #}
+
+<h2 class="mb-2 mt-5" id="comments">Comments</h2>
+
+<form method="POST" action="" class="mb-4">
+  {{ form.hidden_tag() }}
+  <fieldset class="form-group mb-2">
+    <legend id="form-legend" class="mb-1">Leave a comment</legend>
+      {{ form.replying_to(class="form-control mb-1") }}
+      <div class="form-group">
+        {{ form.name.label() }}
+        {{ form.name(class="form-control mb-1") }}
+        {{ form.comment_body.label() }}
+        {{ form.comment_body(class="form-control comment-textarea") }}
+        <small class="form-text text-muted">You can use mathjax in comments (but you must use <code>\(1 + 1\)</code> for inline maths and <code>\[1 + 1\]</code> for display).</small>
+      </div>
+  </fieldset>
+  <div class="form-group">
+    {{ form.submit(class="btn btn-primary me-2") }}
+    <button class="btn btn-secondary me-2" type="button" onclick="refresh_preview()">Preview</button>
+    <button class="btn btn-danger" type="button" onclick="reset_comment()">Reset</button>
+  </div>
+</form>
+
+<div id="preview" class="mb-3 border rounded-2 p-3 ps-1"></div>
+
+{% macro show_comment(comment) %}
+  <div class="comment border-top pt-2 ps-3" id="comment{{ comment.id }}">
+    {% if comment.author == "Anonymous" %}
+      <b class="author"><i>{{ comment.author }}</i></b>
+    {% else %}
+      <b class="author">{{ comment.author }}</b>
+    {% endif %}
+    {{ comment.comment_body|comment_body }}
+    <span class="comment-interact me-3">
+      <button class="btn p-0" onclick="reply_to_comment(this)">
+        {{ render_icon("reply") }}
+      </button>
+    </span>
+    {{ show_replies(comment) }}
+  </div>
+{% endmacro %}
+
+{% macro show_replies(comment) %}
+  <div class="replies">
+    {% for maybe_reply in comments %}
+      {% if maybe_reply.parent.id == comment.id %}
+        {{ show_comment(maybe_reply) }}
+      {% endif %}
+    {% endfor %}
+  </div>
+{% endmacro %}
+
+<div>
+{% if comments %}
+  {% for comment in comments if not comment.parent %}
+    {{ show_comment(comment) }}
+  {% endfor %}
+{% else %}
+  <p>There are no comments on this post yet.</p>
+{% endif %}
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+  function reply_to_comment(button) {
+    comment = button.parentNode.parentNode;
+    document.getElementById("replying_to").value = comment.id;
+    refresh_preview();
+    document.getElementById("name").focus();
+    document.location = "#comments";
+    document.getElementById("name").focus();
+  }
+
+  const escapeHtml = (unsafe) => {
+    return unsafe.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&apos;');
+  }
+
+  function refresh_preview() {
+    author = document.getElementById("name").value;
+    if (author == "") {
+      author = "<i>Anonymous</i>";
+    }
+
+    comment_body = document.getElementById("comment_body").value;
+    preview = escapeHtml(comment_body);
+    preview = preview.replace(/\\\[(.*)\\\]/, '<div class="arithmatex">\\[$1\\]</div>');
+    preview = preview.replace(/\\\((.*)\\\)/, '<span class="arithmatex">\\($1\\)</span>');
+
+    replying_to = document.getElementById("replying_to").value;
+    innerHTML = '<b class="author">' + author + "</b>\n" + preview;
+    if (replying_to != "") {
+      parent = document.getElementById(replying_to);
+      parent_preview = parent.cloneNode(true);
+      parent_preview.classList.remove("border-top");
+      parent_preview.classList.remove("pt-2");
+      parent_preview.removeAttribute("id");
+      document.getElementById("preview").replaceChildren(parent_preview);
+      parent_preview.querySelector("span.comment-interact").remove();
+      parent_preview.querySelector(".replies").innerHTML = '<div class="comment border-top pt-2 ps-3">' + innerHTML + "</div>";
+      document.getElementById("form-legend").innerHTML = "Reply to " + parent.querySelector(".author").innerHTML;
+    } else {
+      document.getElementById("preview").innerHTML = '<div class="comment ps-3">' + innerHTML + "</div>";
+    }
+    MathJax.typesetPromise();
+  }
+
+  function reset_comment() {
+    document.getElementById("form-legend").innerHTML = "Leave a comment";
+    document.getElementById("replying_to").value = "";
+    document.getElementById("name").value = "";
+    document.getElementById("comment_body").value = "";
+    document.getElementById("preview").innerHTML = "";
+    document.location = "#comments";
+  }
+</script>
 {% endblock %}

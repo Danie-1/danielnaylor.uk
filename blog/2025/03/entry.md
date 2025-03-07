@@ -3,7 +3,7 @@ summary: I have been wondering recently whether there is anything interesting ab
     <br>
     In this post, I address this question.
     $\mathbb{F}_p^n$
-published: 2025-03-05
+published: 2025/03/05
 tags: maths, additive combinatorics, finite fields
 
 ---

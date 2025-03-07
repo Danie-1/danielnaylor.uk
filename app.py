@@ -1,16 +1,30 @@
-import functools
+import html
 import os
-import re
 import pickle
+import re
 from pathlib import Path
 
 from dotenv import load_dotenv
-from flask import Flask, Response, abort, redirect, render_template, send_file, url_for
+from flask import (
+    Flask,
+    Response,
+    abort,
+    redirect,
+    render_template,
+    request,
+    send_file,
+    url_for,
+)
 from flask_bootstrap import Bootstrap5
 from flask_flatpages import FlatPages, pygmented_markdown, pygments_style_defs
-import jinja2
+from flask_wtf import FlaskForm
 from markupsafe import Markup
+from tortoise import Tortoise, run_async
+from wtforms import HiddenField, StringField, SubmitField, TextAreaField
+from wtforms.validators import DataRequired
 
+import blog_comments
+from blog_comments import Comment
 from generate_webpage import (
     BASE_FOLDER,
     get_course_from_alias,
@@ -27,15 +41,21 @@ Bootstrap5(app)
 app.config["FLATPAGES_ROOT"] = "blog"
 app.config["FLATPAGES_EXTENSION"] = [".md"]
 app.config["FLATPAGES_MARKDOWN_EXTENSIONS"] = [
-    "codehilite",
-    "pymdownx.inlinehilite",
+    # "codehilite",
     "pymdownx.arithmatex",
+    "pymdownx.highlight",
+    "pymdownx.inlinehilite",
+    "pymdownx.superfences",
+    "smarty",
+    "theorem_blocks",
+    "theorem_refs",
 ]
 app.config["FLATPAGES_EXTENSION_CONFIGS"] = {
     "codehilite": {"pygments_style": "gruvbox-dark", "css_class": "codehilite display"},
-    "pymdownx.inlinehilite": {"css_class": "codehilite inline"},
     "pymdownx.arithmatex": {"generic": True},
 }
+app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
+app.jinja_options["enable_async"] = True
 pages = FlatPages(app)
 
 
@@ -47,6 +67,23 @@ def markdown_filter(markdown: str) -> str:
 @app.template_filter("title")
 def title_filter(markdown: str) -> str:
     return markdown_filter(markdown_filter(markdown))[3:-4]
+
+
+@app.template_filter("comment_body")
+def comment_filter(comment: str) -> str:
+    possible_delimiters = [
+        [(r"\\\(", r"\\\)"), ("\\(", "\\)"), "span"],
+        [(r"\\\[", r"\\\]"), ("\\[", "\\]"), "div"],
+    ]
+    output = html.escape(comment)
+    for original, new, tag in possible_delimiters:
+        output = re.sub(
+            f"{original[0]}(.*){original[1]}",
+            rf'<{tag} class="arithmatex">{new[0]}\1{new[1]}</{tag}>',
+            output,
+            flags=re.DOTALL,
+        )
+    return Markup(output)
 
 
 def html_url_to_file_url(year: str, term: str, course: str) -> Path | None:
@@ -212,25 +249,66 @@ def blog_tags(tag: str):
     return render_template("blog_tags.html", posts=matching, tag=tag.replace("-", " "))
 
 
-@app.route("/blog/<path:path>")
-def blog_page(path: str):
+class AddCommentForm(FlaskForm):
+    name = StringField("Name", render_kw={"placeholder": "Name (optional)"})
+    comment_body = TextAreaField(
+        "Body",
+        validators=[DataRequired()],
+        render_kw={"placeholder": "Must be non-empty"},
+    )
+    replying_to = HiddenField(
+        "Replying to", render_kw={"placeholder": "Comment ID to reply to (optional)"}
+    )
+    submit = SubmitField("Post")
+
+
+@app.route("/blog/<path:path>", methods=["GET", "POST"])
+async def blog_page(path: str):
+    await Tortoise.init(config=blog_comments.TORTOISE_ORM)
+    if request.method == "POST":
+        author = request.form["name"] or "Anonymous"
+        comment_body = request.form["comment_body"]
+        replying_to = request.form["replying_to"].removeprefix("comment")
+        if not replying_to:
+            parent = None
+        else:
+            parent = await Comment.get_or_none(id=replying_to)
+
+        comment = await Comment.create(
+            author=author,
+            comment_body=comment_body,
+            post_path=path,
+            parent=parent,
+        )
+        return redirect(url_for("blog_page", path=path, _anchor=f"comment{comment.id}"))
+
     post = pages.get_or_404(path)
     template = post.meta.get("template", "blog_page.html")
-    return render_template(template, post=post)
+    form = AddCommentForm()
+    comments = sorted(
+        await Comment.filter(post_path=path).prefetch_related("parent"),
+        key=lambda c: c.id,
+    )
+    return render_template(
+        template,
+        post=post,
+        form=form,
+        comments=comments,
+    )
 
 
 @app.route("/pygments.css")
 def pygments_css():
     light_mode_styles = (
         pygments_style_defs("stata-light")
-        + ".codehilite { background: var(--bs-secondary-bg); }"
+        + ".highlight { background: var(--bs-secondary-bg); }"
     )
     dark_mode_styles = (
         pygments_style_defs("github-dark")
-        + ".codehilite { background: var(--bs-dark-bg-subtle); }"
+        + ".highlight { background: var(--bs-dark-bg-subtle); }"
     )
     styles = f'{light_mode_styles}\n\n[data-bs-theme="dark"] {{\n{dark_mode_styles}\n}}'
-    return styles, 200, {"Content-Type": "text/css"}
+    return styles.replace("codehilite", "highlight"), 200, {"Content-Type": "text/css"}
 
 
 @app.route("/")
@@ -248,7 +326,18 @@ def erorr_500(error):
     return render_template("500.html")
 
 
+async def run_app() -> None:
+    await Tortoise.init(
+        config=blog_comments.TORTOISE_ORM,
+    )
+    await Tortoise.generate_schemas()
+
+    comment = Comment(comment_body="New Tournament")
+    await comment.save()
+    app.run(port=5005, debug=debug)
+
+
 if __name__ == "__main__":
     load_dotenv()
     debug = os.environ.get("FLASK_DEBUG") is not None
-    app.run(port=5005, debug=debug)
+    run_async(run_app())
