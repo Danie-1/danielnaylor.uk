@@ -41,14 +41,14 @@ Bootstrap5(app)
 app.config["FLATPAGES_ROOT"] = "blog"
 app.config["FLATPAGES_EXTENSION"] = [".md"]
 app.config["FLATPAGES_MARKDOWN_EXTENSIONS"] = [
-    # "codehilite",
+    "markdown.extensions.attr_list",
     "pymdownx.arithmatex",
     "pymdownx.highlight",
     "pymdownx.inlinehilite",
+    "pymdownx.snippets",
     "pymdownx.superfences",
     "smarty",
     "theorem_blocks",
-    "theorem_refs",
 ]
 app.config["FLATPAGES_EXTENSION_CONFIGS"] = {
     "codehilite": {"pygments_style": "gruvbox-dark", "css_class": "codehilite display"},

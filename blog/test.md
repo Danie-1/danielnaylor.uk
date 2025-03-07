@@ -6,7 +6,10 @@ summary: This is a summary
     of a blog post.
 
 ---
-## Subset
+
+[TOC]
+
+# Subset
 
 hi
 @cref:1
@@ -19,7 +22,7 @@ hi
 
 /// result
     type: conjecture
-    label: thm:eul
+    label: 1
 
 Euler's Last Theorem
 
@@ -35,17 +38,22 @@ This is a test of whether...
 
 /// result | Markov Inequality
     type: theorem
+    label: 2
     
 Let $X$ be a random variable.
 ///
 
-### Test...
+## Test...
 
-Can we do maths? $1 + 1 = 2$.
+Can we do maths? $\int_0^1 is a thing.1 + 1 = 2$.
 
 \[
   \int_0^1 \frac{1}{2}
 .\]
+
+$$
+1 + 1 = 2
+$$
 
 \begin{equation}
   \begin{CD}
@@ -75,6 +83,18 @@ def test_other(x: int) -> None:
     ...
 ```
 
+```python
+def test_highlighting(x: int) -> None:
+    ...
+
+def test_other(x: int) -> None:
+    ...
+```
+
+```asdfasdf
+ooo
+```
+
 How about this?
 
 ```bash {title="My title."}
@@ -83,12 +103,13 @@ sudo apt-get install ssh
 
 Test:
 
-    #!python hl_lines="1 2"
-    def test_highlighting(x: int) -> None:
-        ...
+```py {hl_lines="1 2"}
+def test_highlighting(x: int) -> None:
+    ...
 
-    def test_other(x: int) -> None:
-        ...
+def test_other(x: int) -> None:
+    ...
+```
 
 Then I show you the code:
 
