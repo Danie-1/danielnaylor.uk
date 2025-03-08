@@ -13,11 +13,17 @@
       margin-bottom: 0;
     }
   }
-  .card-title>a, .post a {
+  .card-title>a, .post-content a {
     text-decoration: none;
   }
-  .card-title>a:hover {
+  .card-title>a:hover, .post-content a {
     text-decoration: underline;
+  }
+  .post-content a[href^="#"] {
+    text-decoration: none;
+    :hover {
+      text-decoration: none;
+    }
   }
   .tags {
     span {
@@ -140,8 +146,14 @@
   }
   .result-box {
     padding: 0.75rem 1rem;
-    :last-child {
+    &>:last-child {
       margin-bottom: 0;
+      &>:last-child {
+        margin-bottom: 0;
+        &>:last-child {
+          margin-bottom: 0;
+        }
+      }
     }
     margin-bottom: 1rem;
     position: relative;
@@ -201,8 +213,29 @@
     width: 1rem;
     display: inline-block;
   }
-  .arithmatex {
-    font-size: 0.9rem;
+  .result-anchor {
+    position: relative;
+  }
+  .result-preview {
+    margin-top: 1.5rem;
+    top: 0;
+    position: absolute;
+    box-shadow: rgba(0, 0, 0, 0.35) 0px 0px 25px;
+    background-color: var(--bs-body-bg);
+    z-index: 1;
+    color: var(--bs-body-color);
+  }
+  [data-bs-theme="dark"] .result-preview {
+    box-shadow: rgba(255, 255, 255, 0.15) 0px 0px 25px;
+  }
+  ol, ul {
+    padding-left: 2.5rem;
+  }
+  ol[type="i"]>li::marker {
+    content: "(" counter(list-item, lower-roman) ")  ";
+  }
+  ol[type="1"]>li::marker {
+    content: "(" counter(list-item, decimal) ")  ";
   }
 </style>
 {% endblock %}
@@ -222,7 +255,13 @@
       processEnvironments: true,
       macros: {
         ent: "\\mathbf{H}",
+
+        Cbb: "\\mathbb{C}",
+        Nbb: "\\mathbb{N}",
         Pbb: "\\mathbb{P}",
+        Qbb: "\\mathbb{Q}",
+        Rbb: "\\mathbb{R}",
+        Zbb: "\\mathbb{Z}",
       },
     },
     options: {

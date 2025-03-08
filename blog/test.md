@@ -11,13 +11,25 @@ summary: This is a summary
 
 # Subset
 
+- asdfa
+- asdf
+- asdf
+
+
+test?
+
+1. asdf
+2. asdf
+3. asdf
+
 hi
-@cref:1
-@nameref:1
-@ref:1
-@cref:2
-@nameref:2
-@ref:2
+@cref:asdf:
+@cref:1:
+@nameref:1:
+@ref:1:
+@cref:2:
+@nameref:2:
+@ref:2:
 hi
 
 /// result

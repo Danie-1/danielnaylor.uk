@@ -42,12 +42,13 @@ app.config["FLATPAGES_ROOT"] = "blog"
 app.config["FLATPAGES_EXTENSION"] = [".md"]
 app.config["FLATPAGES_MARKDOWN_EXTENSIONS"] = [
     "markdown.extensions.attr_list",
+    "markdown.extensions.smarty",
     "pymdownx.arithmatex",
+    "pymdownx.fancylists",
     "pymdownx.highlight",
     "pymdownx.inlinehilite",
     "pymdownx.snippets",
     "pymdownx.superfences",
-    "smarty",
     "theorem_blocks",
 ]
 app.config["FLATPAGES_EXTENSION_CONFIGS"] = {

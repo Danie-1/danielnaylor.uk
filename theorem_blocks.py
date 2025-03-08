@@ -76,14 +76,20 @@ class Numbering(Preprocessor):
         new_lines = []
         for line in lines:
             if re.match("# ", line):
-                section_counter.increment()
-                line = f"# {section_counter.get()} {line[2:]}"
-                line += f" {{ #section{section_counter.get()} }}"
+                if line.startswith("# *"):
+                    line = "# " + line[3:].strip()
+                else:
+                    section_counter.increment()
+                    line = f"# {section_counter.get()} {line[2:]}"
+                    line += f" {{ #section{section_counter.get()} }}"
                 new_lines.append(line)
             elif re.match("## ", line):
-                subsection_counter.increment()
-                line = f"## {subsection_counter.get()} {line[3:]}"
-                line += f" {{ #subsection{subsection_counter.get()} }}"
+                if line.startswith("## *"):
+                    line = "## " + line[4:].strip()
+                else:
+                    subsection_counter.increment()
+                    line = f"## {subsection_counter.get()} {line[3:]}"
+                    line += f" {{ #subsection{subsection_counter.get()} }}"
                 new_lines.append(line)
             elif re.match("/// result", line):
                 new_lines.append(line)
@@ -91,6 +97,20 @@ class Numbering(Preprocessor):
                 new_lines.append(f"    customnumber: {result_counter.get()}")
             else:
                 new_lines.append(line)
+        return new_lines
+
+
+class EquationPadding(Preprocessor):
+    """Add blank lines before and after equations so that arithmatex detects them."""
+
+    def run(self, lines):
+        new_lines = []
+        for line in lines:
+            if line.strip() in ("\\[", "\\begin{align*}"):
+                new_lines.append(re.match(r"\s*", line).group(0))
+            new_lines.append(line)
+            if line.strip() in ("\\]", "\\end{align*}"):
+                new_lines.append(re.match(r"\s*", line).group(0))
         return new_lines
 
 
@@ -102,7 +122,6 @@ class HeadingDepthIncrease(Preprocessor):
         for line in lines:
             if re.match("#+ ", line):
                 line = f"#{line}"
-                print(line)
             new_lines.append(line)
         return new_lines
 
@@ -189,15 +208,25 @@ class ProofBlock(Block):
         return etree.SubElement(parent, "div", {"class": "proof"})
 
     def on_end(self, block: etree.Element) -> etree.Element:  # pyright: ignore
-        first_child = block.find("./*[1]")
-        assert isinstance(first_child, etree.Element)
         title = etree.Element("i", {"class": "proof-title"})
         title.text = self.argument or "Proof. "
-        first_child.insert(0, title)
-        if not first_child.text:
-            first_child.text = ""
-        title.tail = first_child.text + '<span class="qed-space"></span>'
-        first_child.text = None
+
+        first_child = block.find("./*[1]")
+        assert isinstance(first_child, etree.Element)
+        if first_child.tag == "p":
+            first_child.insert(0, title)
+            if not first_child.text:
+                first_child.text = ""
+            title.tail = first_child.text + '<span class="qed-space"></span>'
+            first_child.text = None
+        else:
+            title_paragraph = etree.Element("p")
+            title_paragraph.insert(0, title)
+            block.insert(0, title_paragraph)
+            # if not block.text:
+            #     block.text = ""
+            # title_paragraph.tail = block.text
+            # block.text = None
         return block
 
 
@@ -205,13 +234,20 @@ class RefsInlineProcessor(InlineProcessor):
     def handleMatch(
         self, m: re.Match[str], data: str
     ) -> tuple[etree.Element, int, int]:
-        print(self.md._result_refs)
         if m.group(2) in self.md._result_refs:
             info_dict = self.md._result_refs[m.group(2)]
-            el = etree.Element("a", {"href": "#" + info_dict["id"]})
+            el = etree.Element(
+                "a",
+                {
+                    "href": "#" + info_dict["id"],
+                    "class": "result-anchor",
+                    "onmouseover": "showPreview(this)",
+                    "onmouseleave": "hidePreview(this)",
+                },
+            )
             el.text = info_dict[m.group(1)]
         else:
-            el = etree.Element("a", {"href": "#??"})
+            el = etree.Element("a", {"href": "#??", "title": "Link not found."})
             el.text = "??"
         return el, m.start(0), m.end(0)
 
@@ -221,10 +257,13 @@ class TheoremBlocksExtension(BlocksExtension):
         block_mgr.register(ResultBlock, self.getConfigs())
         block_mgr.register(ProofBlock, self.getConfigs())
         md.inlinePatterns.register(
-            RefsInlineProcessor(r"@(ref|cref|nameref):(\S+)", md), "theorem-refs", 10
+            RefsInlineProcessor(r"@(ref|cref|nameref):([^\s:]+):", md),
+            "theorem-refs",
+            10,
         )
         md.preprocessors.register(HeadingDepthIncrease(), "heading-depth", 0)
         md.preprocessors.register(Numbering(), "section-result-numbering", 10)
+        md.preprocessors.register(EquationPadding(), "equation-padding", 100)
 
 
 def makeExtension(*args, **kwargs):
