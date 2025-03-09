@@ -138,29 +138,44 @@
   }
 </script>
 <script>
-  function showPreview(anchor) {
-    const resultPreviewOld = anchor.querySelector(".result-preview");
-    if (resultPreviewOld) {
-      return;
-    }
-    const resultId = anchor.getAttribute("href").substring(1);
-    const resultPreview = document.createElement("div");
-    resultPreview.classList = ["result-preview"];
-    const result = document.getElementById(resultId);
-    const clonedResult = result.cloneNode(true);
-    clonedResult.classList.add("mb-0");
-    clonedResult.removeAttribute("id");
-    resultPreview.appendChild(clonedResult);
-    resultPreview.style.width = (document.querySelector(".post-content").getBoundingClientRect().width * 0.8).toString() + "px";
-    resultPreview.style["margin-left"] = (document.querySelector(".post-content").getBoundingClientRect().width * 0.1).toString() + "px";
-    anchor.appendChild(resultPreview);
+  function createPreview(anchor) {
+    const timeout = setTimeout(() => {
+      const resultId = anchor.getAttribute("href").substring(1);
+      const resultPreview = document.createElement("div");
+      resultPreview.classList = ["result-preview"];
+      const result = document.getElementById(resultId);
+      const clonedResult = result.cloneNode(true);
+      clonedResult.removeAttribute("id");
+      resultPreview.appendChild(clonedResult);
+      resultPreview.style.width = (document.querySelector(".post-content").getBoundingClientRect().width * 0.8).toString() + "px";
+      resultPreview.style["margin-left"] = (document.querySelector(".post-content").getBoundingClientRect().width * 0.1).toString() + "px";
+      resultPreview.classList.add("result-preview-hidden");
+      anchor.appendChild(resultPreview);
+      fadeInPreview(anchor, resultPreview);
+    }, 300);
+    anchor.onmouseleave = () => { clearTimeout(timeout); anchor.onmouseover = () => { createPreview(anchor); }; };
+    anchor.onmouseover = undefined;
   }
 
-  function hidePreview(anchor) {
+  function fadeInPreview(anchor, resultPreview) {
+    setTimeout(() => {
+      resultPreview.classList.remove("result-preview-hidden");
+    }, 0);
+    anchor.onmouseleave = () => { fadeOutPreview(anchor, resultPreview); };
+    anchor.onmouseover = undefined;
+  }
+
+  function fadeOutPreview(anchor, resultPreview) {
+    resultPreview.classList.add("result-preview-hidden");
+    const timeout = setTimeout(() => { deletePreview(anchor); }, 300)
+    anchor.onmouseover = () => { clearTimeout(timeout); fadeInPreview(anchor, resultPreview); };
+    anchor.onmouseleave = undefined;
+  }
+
+  function deletePreview(anchor) {
     const resultPreview = anchor.querySelector(".result-preview");
-    if (resultPreview) {
-      resultPreview.remove();
-    }
+    resultPreview.remove();
+    anchor.onmouseover = () => { createPreview(anchor); };
   }
 </script>
 {% endblock %}

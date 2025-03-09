@@ -241,8 +241,7 @@ class RefsInlineProcessor(InlineProcessor):
                 {
                     "href": "#" + info_dict["id"],
                     "class": "result-anchor",
-                    "onmouseover": "showPreview(this)",
-                    "onmouseleave": "hidePreview(this)",
+                    "onmouseover": "createPreview(this)",
                 },
             )
             el.text = info_dict[m.group(1)]

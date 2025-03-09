@@ -146,17 +146,13 @@
   }
   .result-box {
     padding: 0.75rem 1rem;
-    &>:last-child {
-      margin-bottom: 0;
-      &>:last-child {
-        margin-bottom: 0;
-        &>:last-child {
-          margin-bottom: 0;
-        }
-      }
-    }
-    margin-bottom: 1rem;
     position: relative;
+    &:not(:last-child) {
+      margin-bottom: 1rem;
+    }
+    &:not(:first-child) {
+      margin-top: 1rem;
+    }
   }
   .result-box:target:before {
     width: 100%;
@@ -199,6 +195,12 @@
   }
   .proof {
     position: relative;
+    &:not(last-child) {
+      margin-bottom: 1rem;
+    }
+    &:not(first-child) {
+      margin-top: 1rem;
+    }
   }
   .proof:after {
     content: "";
@@ -217,13 +219,20 @@
     position: relative;
   }
   .result-preview {
-    margin-top: 1.5rem;
-    top: 0;
+    margin-top: 1.5rem !important;
     position: absolute;
     box-shadow: rgba(0, 0, 0, 0.35) 0px 0px 25px;
     background-color: var(--bs-body-bg);
     z-index: 1;
     color: var(--bs-body-color);
+    transition: 0.3s cubic-bezier(.46,.75,.16,.99);
+    opacity: 1;
+    top: 0;
+  }
+  .result-preview-hidden {
+    transition: 0.3s cubic-bezier(0.84, 0.01, 0.54, 0.25);
+    opacity: 0;
+    top: 1rem;
   }
   [data-bs-theme="dark"] .result-preview {
     box-shadow: rgba(255, 255, 255, 0.15) 0px 0px 25px;
@@ -236,6 +245,29 @@
   }
   ol[type="1"]>li::marker {
     content: "(" counter(list-item, decimal) ")  ";
+  }
+  .post-content {
+    font-family: serif;
+    p {
+      margin-bottom: 0.5rem;
+    }
+    p, ol, ul, div, li {
+      margin-top: 0.5rem;
+      margin-bottom: 0.5rem;
+      :last-child {
+        margin-bottom: 0rem;
+      }
+      :first-child {
+        margin-top: 0rem;
+      }
+    }
+    h2:not(:first-child), h3:not(:first-child) {
+      margin-top: 1em;
+    }
+    .arithmatex>.MathJax {
+      margin: 0.5rem 0;
+      font-size: 1.1rem !important;
+    }
   }
 </style>
 {% endblock %}
