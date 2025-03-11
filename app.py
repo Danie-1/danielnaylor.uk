@@ -41,6 +41,10 @@ Bootstrap5(app)
 app.config["FLATPAGES_ROOT"] = "blog"
 app.config["FLATPAGES_EXTENSION"] = [".md"]
 app.config["FLATPAGES_MARKDOWN_EXTENSIONS"] = [
+    "bib",
+    "eqref",
+    "latex_tables",
+    "markdown_percent_comments",
     "markdown.extensions.attr_list",
     "markdown.extensions.smarty",
     "pymdownx.arithmatex",
@@ -48,12 +52,18 @@ app.config["FLATPAGES_MARKDOWN_EXTENSIONS"] = [
     "pymdownx.highlight",
     "pymdownx.inlinehilite",
     "pymdownx.snippets",
+    "pymdownx.striphtml",
     "pymdownx.superfences",
     "theorem_blocks",
+    "obsidian_style_caret_anchor",
+    "obsidian_callouts",
 ]
 app.config["FLATPAGES_EXTENSION_CONFIGS"] = {
     "codehilite": {"pygments_style": "gruvbox-dark", "css_class": "codehilite display"},
     "pymdownx.arithmatex": {"generic": True},
+    "pymdownx.striphtml": {
+        "strip_js_on_attributes": False,
+    },
 }
 app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
 app.jinja_options["enable_async"] = True

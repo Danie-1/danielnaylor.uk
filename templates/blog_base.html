@@ -154,7 +154,16 @@
       margin-top: 1rem;
     }
   }
-  .result-box:target:before {
+  dl.bib-entries>dd {
+    position: relative;
+    &:target:before {
+      top: -0.5rem;
+      left: -1rem;
+      width: calc(100% + 2rem);
+      height: calc(100% + 1rem);
+    }
+  }
+  .result-box:target:before, .bib-entries>dd:target:before {
     width: 100%;
     height: 100%;
     background-color: var(--target-highlight);
@@ -215,10 +224,10 @@
     width: 1rem;
     display: inline-block;
   }
-  .result-anchor {
+  .result-anchor, .cite-anchor, .eqref-anchor {
     position: relative;
   }
-  .result-preview {
+  .preview-box {
     margin-top: 1.5rem !important;
     position: absolute;
     box-shadow: rgba(0, 0, 0, 0.35) 0px 0px 25px;
@@ -228,13 +237,16 @@
     transition: 0.3s cubic-bezier(.46,.75,.16,.99);
     opacity: 1;
     top: 0;
+    dd, &>.arithmatex {
+      margin: 0.7rem 1rem !important;
+    }
   }
-  .result-preview-hidden {
+  .preview-box-hidden {
     transition: 0.3s cubic-bezier(0.84, 0.01, 0.54, 0.25);
     opacity: 0;
     top: 1rem;
   }
-  [data-bs-theme="dark"] .result-preview {
+  [data-bs-theme="dark"] .preview-box {
     box-shadow: rgba(255, 255, 255, 0.15) 0px 0px 25px;
   }
   ol, ul {
@@ -264,10 +276,54 @@
     h2:not(:first-child), h3:not(:first-child) {
       margin-top: 1em;
     }
-    .arithmatex>.MathJax {
-      margin: 0.5rem 0;
-      font-size: 1.1rem !important;
+  }
+  div.arithmatex {
+    padding: 0.5rem 0;
+  }
+  div.arithmatex>.MathJax {
+    margin: 0 0 !important;
+  }
+  .arithmatex>.MathJax {
+    font-size: 110% !important;
+  }
+  .bib-entries {
+    margin-top: 1rem;
+    margin-bottom: 1rem;
+    display: grid;
+    grid-template-columns: max-content auto;
+    dt {
+      font-weight: normal;
+      grid-column-start: 1;
     }
+    dd {
+      grid-column-start: 2;
+      margin-left: 1rem;
+    }
+  }
+  .table-block-container {
+    width: 100%;
+    text-align: center;
+  }
+  .table-block {
+    display: inline-grid;
+  }
+  .table-item {
+    align-self: center;
+    justify-self: center;
+    padding: 0.25rem 0.75rem;
+    width: 100%;
+  }
+  .table-item-border-left {
+    border-left: 1px solid black;
+  }
+  .table-item-border-top {
+    border-top: 1px solid black;
+  }
+  .table-item-border-bottom {
+    border-bottom: 1px solid black;
+  }
+  .table-item-border-right {
+    border-right: 1px solid black;
   }
 </style>
 {% endblock %}
@@ -286,9 +342,9 @@
       processEscapes: true,
       processEnvironments: true,
       macros: {
-        ent: "\\mathbf{H}",
-
         Cbb: "\\mathbb{C}",
+        Ebb: "\\mathbb{E}",
+        Fbb: "\\mathbb{F}",
         Nbb: "\\mathbb{N}",
         Pbb: "\\mathbb{P}",
         Qbb: "\\mathbb{Q}",
@@ -299,7 +355,19 @@
     options: {
       ignoreHtmlClass: ".*",
       processHtmlClass: "arithmatex"
-    }
+    },
+    startup: {
+      pageReady() {
+        return MathJax.startup.defaultPageReady().then(function () {
+          document.querySelectorAll(".add-onmouseover").forEach(element => {
+            anchor = element.parentNode;
+            if (anchor.nodeName == "A") {
+              // anchor.setAttribute("onmouseover", "createPreview(this)");
+            }
+          });
+        });
+      },
+    },
   };
 </script>
 <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>

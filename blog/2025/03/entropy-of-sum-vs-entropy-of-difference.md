@@ -1,11 +1,17 @@
+---
 title: Comparing $\ent[A + A']$ and $\ent[A - A']$
 summary: Suppose $A$ is an integer valued random variable, and $A'$ is an
     identically distributed independent copy of $A$. Can we have $\ent[A + A'] >
     \ent[A - A']$? Can we have $\ent[A + A'] < \ent[A - A']$?
 published: 2025/03/06
 tags: maths, additive combinatorics, entropy
-
 ---
+
+<div style="display: none;" class="arithmatex">
+\[
+\newcommand\ent{\mathbf{H}}
+\]
+</div>
 
 In a [Part III](https://www.maths.cam.ac.uk/postgrad/part-iii/prospective.html)
 course that I have been studying this term (Entropy Methods in Combinatorics),

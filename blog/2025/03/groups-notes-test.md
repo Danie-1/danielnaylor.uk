@@ -1,7 +1,9 @@
+---
 title: Notes on Group Theory
 published: 2025/03/07
 summary: Some notes on Group Theory largely based on the 2021 Michaelmas
     lectures at Cambridge.
+tags: maths, notes, group theory
 
 ---
 
@@ -65,7 +67,7 @@ We can prove that $G$ has only one identity.
 As a result, we can also prove that every element has only one inverse.
 ///
 
-Both of these claims will be proved in @cref:lemma1:.
+Both of these claims will be proved in @cref:lemma1.
 
 ## Examples of Groups
 
@@ -78,36 +80,126 @@ Both of these claims will be proved in @cref:lemma1:.
 7. $(\{\pm 1\}, \times)$.
     We can write a multiplication table:
     
-    <!-- /// table | c|cc -->
-    <!--  -->
-    <!-- $x$ & $1$ & $-1$ \\ -->
-    <!-- \hline -->
-    <!-- $1$ & $1$ & $-1$ \\ -->
-    <!-- $-1$ & $-1$ & $1$ -->
-    <!-- /// -->
+    /// table | c|cc
+
+    $x$
+    &
+    $1$
+    &
+    $-1$
+    \\
+    \hline
+    $1$
+    &
+    $1$
+    &
+    $-1$
+    \\
+    $-1$
+    &
+    $-1$
+    &
+    $1$
+    ///
     
     note that closure holds, $e = 1$ and $(-1)^{-1} = -1$.
 
 8. $(\{0, 1, 2\}, +_3)$.
 
-     +_3 | 0 | 1 | 2
-    -----|---|---|---
-      0  | 0 | 1 | 2
-      1  | 1 | 2 | 0
-      2  | 2 | 0 | 1
+    /// table | c|ccc
+    
+    $+_3$
+    &
+    $0$
+    &
+    $1$
+    &
+    $2$
+    \\
+    \hline
+    $0$
+    &
+    $0$
+    &
+    $1$
+    &
+    $2$
+    \\
+    $1$
+    &
+    $1$
+    &
+    $2$
+    &
+    $0$
+    \\
+    $2$
+    &
+    $2$
+    &
+    $0$
+    &
+    $1$
+    \\
+    ///
     
     and we have $e = 0$ and $1^{-1} = 2$.
 
-9. $(\{e, a, b, c\}, *)$
+9. {li#groupex} $(\{e, a, b, c\}, *)$
 
-     * | e - a - b - c 
-    ---|---------------
-     e | e - a - b - c 
-     a | a - e - c | b 
-     b | b - c - e | a 
-     c | c - b - a | e 
+    /// table | c|cccc
 
-    { #groupex }
+    $*$
+    &
+    $e$
+    &
+    $a$
+    &
+    $b$
+    &
+    $c$
+    \\
+    \hline
+    $e$
+    &
+    $e$
+    &
+    $a$
+    &
+    $b$
+    &
+    $c$
+    \\
+    $a$
+    &
+    $a$
+    &
+    $e$
+    &
+    $c$
+    &
+    $b$
+    \\
+    $b$
+    &
+    $b$
+    &
+    $c$
+    &
+    $e$
+    &
+    $a$
+    \\
+    $c$
+    &
+    $c$
+    &
+    $b$
+    &
+    $a$
+    &
+    $e$
+    ///
 
 TODO
 

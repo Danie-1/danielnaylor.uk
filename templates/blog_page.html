@@ -142,14 +142,17 @@
     const timeout = setTimeout(() => {
       const resultId = anchor.getAttribute("href").substring(1);
       const resultPreview = document.createElement("div");
-      resultPreview.classList = ["result-preview"];
-      const result = document.getElementById(resultId);
+      resultPreview.classList = ["preview-box"];
+      var result = document.getElementById(resultId);
+      if (resultId.startsWith("mjx-eqn")) {
+        result = result.closest(".arithmatex");
+      }
       const clonedResult = result.cloneNode(true);
       clonedResult.removeAttribute("id");
       resultPreview.appendChild(clonedResult);
       resultPreview.style.width = (document.querySelector(".post-content").getBoundingClientRect().width * 0.8).toString() + "px";
       resultPreview.style["margin-left"] = (document.querySelector(".post-content").getBoundingClientRect().width * 0.1).toString() + "px";
-      resultPreview.classList.add("result-preview-hidden");
+      resultPreview.classList.add("preview-box-hidden");
       anchor.appendChild(resultPreview);
       fadeInPreview(anchor, resultPreview);
     }, 300);
@@ -159,21 +162,21 @@
 
   function fadeInPreview(anchor, resultPreview) {
     setTimeout(() => {
-      resultPreview.classList.remove("result-preview-hidden");
+      resultPreview.classList.remove("preview-box-hidden");
     }, 0);
     anchor.onmouseleave = () => { fadeOutPreview(anchor, resultPreview); };
     anchor.onmouseover = undefined;
   }
 
   function fadeOutPreview(anchor, resultPreview) {
-    resultPreview.classList.add("result-preview-hidden");
+    resultPreview.classList.add("preview-box-hidden");
     const timeout = setTimeout(() => { deletePreview(anchor); }, 300)
     anchor.onmouseover = () => { clearTimeout(timeout); fadeInPreview(anchor, resultPreview); };
     anchor.onmouseleave = undefined;
   }
 
   function deletePreview(anchor) {
-    const resultPreview = anchor.querySelector(".result-preview");
+    const resultPreview = anchor.querySelector(".preview-box");
     resultPreview.remove();
     anchor.onmouseover = () => { createPreview(anchor); };
   }

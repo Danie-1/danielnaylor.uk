@@ -4,9 +4,16 @@ from typing import Protocol
 
 from markdown import Markdown
 from markdown.inlinepatterns import InlineProcessor
+from markdown.postprocessors import Postprocessor
 from markdown.preprocessors import Preprocessor
 from pymdownx.blocks import BlocksExtension
 from pymdownx.blocks.block import Block, type_any, type_string_in
+
+from weakref import WeakKeyDictionary
+
+
+global refs
+refs: WeakKeyDictionary[Markdown, dict] = WeakKeyDictionary()
 
 
 class NumberCounter(Protocol):
@@ -91,10 +98,10 @@ class Numbering(Preprocessor):
                     line = f"## {subsection_counter.get()} {line[3:]}"
                     line += f" {{ #subsection{subsection_counter.get()} }}"
                 new_lines.append(line)
-            elif re.match("/// result", line):
+            elif re.match(f"/// (result|{'|'.join(RESULT_TYPES)})", line):
                 new_lines.append(line)
                 result_counter.increment()
-                new_lines.append(f"    customnumber: {result_counter.get()}")
+                new_lines.append(f"    customnumber: '{result_counter.get()}'")
             else:
                 new_lines.append(line)
         return new_lines
@@ -168,12 +175,14 @@ class ResultBlock(Block):
         info_dict = {
             "cref": f"{self.result_type()} {self.get_number()}",
             "nameref": self.argument if self.argument else "NO NAME",
-            "ref": self.title(),
+            "ref": self.get_number(),
+            "fullref": self.title(),
             "id": id,
         }
-        self.md._result_refs[self.get_number()] = info_dict
+        refs[self.md][self.get_number()] = info_dict
         if self.options["label"]:
-            self.md._result_refs[str(self.options["label"])] = info_dict
+            for label in str(self.options["label"]).split(","):
+                refs[self.md][label.strip()] = info_dict
         return etree.SubElement(
             parent,
             "div",
@@ -194,9 +203,10 @@ class ResultBlock(Block):
         return block
 
     def on_init(self) -> None:
-        if getattr(self.md, "_result_refs", None) is None:
+        if self.md not in refs:
+            refs[self.md] = {}
+        if getattr(self.md, "_result_count", None) is None:
             self.md._result_count = 0
-            self.md._result_refs = {}
 
 
 class ProofBlock(Block):
@@ -209,7 +219,7 @@ class ProofBlock(Block):
 
     def on_end(self, block: etree.Element) -> etree.Element:  # pyright: ignore
         title = etree.Element("i", {"class": "proof-title"})
-        title.text = self.argument or "Proof. "
+        title.text = self.argument + ". " if self.argument else "Proof. "
 
         first_child = block.find("./*[1]")
         assert isinstance(first_child, etree.Element)
@@ -234,8 +244,8 @@ class RefsInlineProcessor(InlineProcessor):
     def handleMatch(
         self, m: re.Match[str], data: str
     ) -> tuple[etree.Element, int, int]:
-        if m.group(2) in self.md._result_refs:
-            info_dict = self.md._result_refs[m.group(2)]
+        if m.group(2) in refs[self.md]:
+            info_dict = refs[self.md][m.group(2)]
             el = etree.Element(
                 "a",
                 {
@@ -251,18 +261,59 @@ class RefsInlineProcessor(InlineProcessor):
         return el, m.start(0), m.end(0)
 
 
+class RefsPostProcessor(Postprocessor):
+    def run(self, text: str) -> str:
+        def handle_match(match: re.Match[str]) -> str:
+            if match.group(2) in refs[self.md]:
+                info_dict = refs[self.md][match.group(2)]
+                return (
+                    "}\\class{add-onmouseover}{\\href{#"
+                    + info_dict["id"]
+                    + "}{\\text{"
+                    + info_dict[match.group(1)]
+                    + "}}}\\text{"
+                )
+            else:
+                return '<mstyle href="#??" title="Link not found.">??</mstyle>'
+
+        text = re.sub(r"@(ref|cref|nameref|fullref):{([^}]+)}", handle_match, text)
+        text = re.sub(r"@(ref|cref|nameref|fullref):(\w+)", handle_match, text)
+        return text
+
+
+def create_result_block_type(name: str) -> type[Block]:
+    class NamedResultBlock(ResultBlock):
+        NAME = name
+        OPTIONS = ResultBlock.OPTIONS.copy()
+
+        def on_create(self, parent: etree.Element) -> etree.Element:
+            self.options["type"] = self.NAME
+            return super().on_create(parent)
+
+    del NamedResultBlock.OPTIONS["type"]
+    return NamedResultBlock
+
+
 class TheoremBlocksExtension(BlocksExtension):
     def extendMarkdownBlocks(self, md: Markdown, block_mgr):
+        for name in RESULT_TYPES:
+            block_mgr.register(create_result_block_type(name), self.getConfigs())
         block_mgr.register(ResultBlock, self.getConfigs())
         block_mgr.register(ProofBlock, self.getConfigs())
         md.inlinePatterns.register(
-            RefsInlineProcessor(r"@(ref|cref|nameref):([^\s:]+):", md),
+            RefsInlineProcessor(r"@(ref|cref|nameref|fullref):{([^}]+)}", md),
+            "theorem-refs-brackets",
+            20,
+        )
+        md.inlinePatterns.register(
+            RefsInlineProcessor(r"@(ref|cref|nameref|fullref):(\w+)", md),
             "theorem-refs",
             10,
         )
         md.preprocessors.register(HeadingDepthIncrease(), "heading-depth", 0)
         md.preprocessors.register(Numbering(), "section-result-numbering", 10)
         md.preprocessors.register(EquationPadding(), "equation-padding", 100)
+        md.postprocessors.register(RefsPostProcessor(md), "refs-postprocessor", 10)
 
 
 def makeExtension(*args, **kwargs):
