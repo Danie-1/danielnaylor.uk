@@ -9,6 +9,10 @@ summary: This is a summary
 
 [TOC]
 
+Test
+# heading
+aff
+
 > [!theorem] Central Limit
 > The central limit theorem states that...
 
@@ -47,7 +51,7 @@ test?   ^g9d9e
 
 { #test } asdf
 
-![[blog/test#^1f7ef|this is a longpara]]
+%% ![[blog/test#^1f7ef|this is a longpara]] %%
 
 @cref[[blog/test#^g9d9e|test]]
 

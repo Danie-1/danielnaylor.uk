@@ -61,9 +61,51 @@ class ParseObsidianCallouts(Preprocessor):
         return parse_lines(lines)
 
 
+SEMICOLON_BLOCK_TYPES = {"Proof": "proof"}
+SEMICOLON_INDENT = ":   "
+
+
+def parse_semicolon_blocks(lines: list[str]) -> list[str]:
+    output = []
+    in_block = False
+    for line in lines:
+        if in_block:
+            if (
+                line.startswith(SEMICOLON_INDENT)
+                or line.strip() == SEMICOLON_INDENT.strip()
+            ):
+                output.append(line.removeprefix(SEMICOLON_INDENT))
+                continue
+            output += ["///", ""]
+            in_block = False
+        if (match := re.match(r"^(\w+):(?:\[(.*)\])?$", line)) is None:
+            output.append(line)
+            continue
+        block_type = match.group(1)
+        if block_type not in SEMICOLON_BLOCK_TYPES:
+            output.append(line)
+            continue
+        in_block = True
+        argument = match.group(2) or ""
+        if argument:
+            argument = " | " + argument
+        output.append(f"/// {SEMICOLON_BLOCK_TYPES[block_type]}{argument}")
+    return output
+
+
+class ParseSemicolonBlocks(Preprocessor):
+    """Replace Obsidian style callouts with pymdownx style blocks."""
+
+    def run(self, lines: list[str]) -> list[str]:
+        while (new_lines := parse_semicolon_blocks(lines)) != lines:
+            lines = new_lines
+        return new_lines
+
+
 class ObsidianCalloutsExtension(Extension):
     def extendMarkdown(self, md: Markdown):
         md.preprocessors.register(ParseObsidianCallouts(), "parse-callouts", 101)
+        md.preprocessors.register(ParseSemicolonBlocks(), "parse-semicolonblocks", 110)
 
 
 def makeExtension(*args, **kwargs):

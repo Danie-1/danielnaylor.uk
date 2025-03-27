@@ -46,6 +46,7 @@ app.config["FLATPAGES_MARKDOWN_EXTENSIONS"] = [
     "latex_tables",
     "markdown_percent_comments",
     "markdown.extensions.attr_list",
+    "markdown.extensions.footnotes",
     "markdown.extensions.smarty",
     "pymdownx.arithmatex",
     "pymdownx.fancylists",

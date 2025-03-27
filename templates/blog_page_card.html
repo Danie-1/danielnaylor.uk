@@ -4,7 +4,7 @@
       <h5 class="mb-2 card-title"><a href="/blog/{{ post.path }}">{{ post.meta.title|title }}</a></h5>
       <h6 class="card-subtitle mb-2 text-muted">Published: {{ post.meta.published }}</h6>
       {% include "print_tags.html" %}
-      <div class="card-text ellipsis-overflow">{{ post.meta.summary|md }}</div>
+      <div class="card-text">{{ post.meta.summary|md }}</div>
     </div>
   </div>
 </div>

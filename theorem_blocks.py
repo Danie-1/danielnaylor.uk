@@ -112,7 +112,16 @@ class EquationPadding(Preprocessor):
 
     def run(self, lines):
         new_lines = []
+        in_equation = False
         for line in lines:
+            if line.strip() == "$$":
+                if not in_equation:
+                    new_lines.append(re.match(r"\s*", line).group(0))
+                in_equation = not in_equation
+                new_lines.append(line)
+                if not in_equation:
+                    new_lines.append(re.match(r"\s*", line).group(0))
+                continue
             if line.strip() in ("\\[", "\\begin{align*}"):
                 new_lines.append(re.match(r"\s*", line).group(0))
             new_lines.append(line)
@@ -222,7 +231,9 @@ class ProofBlock(Block):
         title.text = self.argument + ". " if self.argument else "Proof. "
 
         first_child = block.find("./*[1]")
-        assert isinstance(first_child, etree.Element)
+        assert isinstance(
+            first_child, etree.Element
+        ), "Proof block should be non-empty!"
         if first_child.tag == "p":
             first_child.insert(0, title)
             if not first_child.text:

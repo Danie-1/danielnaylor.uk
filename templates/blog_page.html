@@ -62,7 +62,7 @@
 {% endmacro %}
 
 {% macro show_replies(comment) %}
-  <div class="replies">
+  <div class="replies border-start">
     {% for maybe_reply in comments %}
       {% if maybe_reply.parent.id == comment.id %}
         {{ show_comment(maybe_reply) }}
