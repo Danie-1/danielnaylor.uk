@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}Papers – Daniel Naylor{% endblock %}
+{% block headextra %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+{% endblock %}
+{% block styles %}
+{{ super() }}
+<style>
+  #papers {
+    max-width: 750px;
+  }
+  .paper {
+    margin-bottom: 1.5rem;
+  }
+  .paper-title {
+    font-weight: 700;
+  }
+  :root {
+    --link-color: #2563eb;
+  }
+  [data-bs-theme="dark"] {
+    --link-color: #93bbfc;
+  }
+  .paper-title a {
+    text-decoration: none;
+    color: var(--link-color);
+  }
+  .paper-title a:hover {
+    text-decoration: underline;
+  }
+  .paper-links {
+    white-space: nowrap;
+    font-weight: 400;
+  }
+  .paper-links a {
+    text-decoration: none;
+    color: var(--link-color);
+  }
+  .paper-links a:hover {
+    text-decoration: underline;
+  }
+  .paper-authors {
+    color: var(--bs-secondary-color);
+    margin: 0.1rem 0;
+  }
+  .paper-details {
+    margin: 0.1rem 0;
+    font-size: 0.9rem;
+  }
+  .paper-details a {
+    color: var(--link-color);
+    text-decoration: none;
+  }
+  .paper-details a:hover {
+    text-decoration: underline;
+  }
+  .abstract-toggle {
+    cursor: pointer;
+    font-size: 0.9rem;
+    user-select: none;
+  }
+  .abstract-toggle:hover {
+    text-decoration: underline;
+  }
+  .abstract-toggle::before {
+    content: "▸";
+    display: inline-block;
+    transition: transform 0.15s;
+    margin-right: 0.25rem;
+  }
+  .abstract-toggle.open::before {
+    transform: rotate(90deg);
+  }
+  .abstract-body {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.2s ease-in-out;
+    margin: 0.3rem 0 0 0;
+    font-size: 0.9rem;
+    line-height: 1.45;
+  }
+  .abstract-body.open {
+    grid-template-rows: 1fr;
+  }
+  .abstract-body > * {
+    overflow: hidden;
+  }
+  body .katex { font-size: 1em; }
+  #toggle-all {
+    cursor: pointer;
+    font-size: 0.9rem;
+    margin-bottom: 1rem;
+    display: inline-block;
+  }
+  #toggle-all:hover {
+    text-decoration: underline;
+  }
+</style>
+{% endblock %}
+{% block content %}
+<h1>Papers</h1>
+
+<div id="toggle-all" onclick="toggleAll()">▸ Show all abstracts</div>
+<div id="papers">
+{% for paper in papers %}
+  <div class="paper">
+    <div class="paper-title">
+      <a href="{{ paper.abs_url }}">{{ paper.title }}</a>
+      <span class="paper-links">[<a href="{{ paper.html_url }}">html</a>] [<a href="{{ paper.pdf_url }}">pdf</a>]{% if paper.journal_url %} [<a href="{{ paper.journal_url }}">journal</a>]{% endif %}</span>
+    </div>
+    {% if paper.authors_display %}
+    <div class="paper-authors">{{ paper.authors_display }}</div>
+    {% endif %}
+    {% if paper.journal_ref %}
+    <div class="paper-details">{{ paper.journal_ref | safe }}</div>
+    {% endif %}
+    {% if paper.summary %}
+    <span class="abstract-toggle" id="toggle-{{ loop.index0 }}" onclick="toggleAbstract('{{ loop.index0 }}')">Abstract</span>
+    <div class="abstract-body" id="abstract-{{ loop.index0 }}"><div>{{ paper.summary }}</div></div>
+    {% endif %}
+  </div>
+{% endfor %}
+</div>
+
+<script>
+var allState = false;
+
+function toggleAbstract(i) {
+  document.getElementById("abstract-" + i).classList.toggle("open");
+  document.getElementById("toggle-" + i).classList.toggle("open");
+}
+
+function toggleAll() {
+  allState = !allState;
+  document.querySelectorAll(".abstract-body").forEach(function(e) { e.classList.toggle("open", allState); });
+  document.querySelectorAll(".abstract-toggle").forEach(function(e) { e.classList.toggle("open", allState); });
+  document.getElementById("toggle-all").textContent = allState ? "▾ Hide all abstracts" : "▸ Show all abstracts";
+}
+
+if (document.readyState !== "loading") {
+  renderMathInElement(document.getElementById("papers"), {delimiters: [{left: "\\[", right: "\\]", display: true}, {left: "$", right: "$", display: false}, {left: "\\(", right: "\\)", display: false}], throwOnError: false});
+} else {
+  document.addEventListener("DOMContentLoaded", function() { renderMathInElement(document.getElementById("papers"), {delimiters: [{left: "\\[", right: "\\]", display: true}, {left: "$", right: "$", display: false}, {left: "\\(", right: "\\)", display: false}], throwOnError: false}); });
+}
+</script>
+{% endblock %}
