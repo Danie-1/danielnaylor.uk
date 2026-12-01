@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1](https://github.com/Danie-1/danielnaylor.uk/compare/v1.0.0...v1.0.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* specify tag in flake.nix ([e95d731](https://github.com/Danie-1/danielnaylor.uk/commit/e95d73124809f25b451450fbbc2e38a90d2d9bc0))
+
 ## [1.0.0](https://github.com/Danie-1/danielnaylor.uk/compare/v0.3.0...v1.0.0) (2026-12-01)
 
 
