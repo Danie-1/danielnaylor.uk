@@ -5,7 +5,9 @@
     docker-tools.url = "github:Danie-1/docker-tools-flake";
   };
 
-  outputs = { ... }: {
+  outputs = { self, ... }: let
+    version = (builtins.fromTOML (builtins.readFile (self + "/pyproject.toml"))).project.version;
+  in {
     nixosModules.default = { config, lib, ... }: with config.services.danielnaylor-uk; {
       options.services.danielnaylor-uk = with lib; with types; {
         enable = mkOption { type = bool; default = false; };
@@ -45,7 +47,7 @@
           };
           docker-tools.networks = [ "${docker-network}" ];
           virtualisation.oci-containers.containers."danielnayloruk-reindex" = {
-            image = "ghcr.io/danie-1/danielnaylor.uk";
+            image = "ghcr.io/danie-1/danielnaylor.uk:v${version}";
             volumes = [
               "${notes-folder}:/base_folder:rw"
             ];
@@ -59,7 +61,7 @@
             ];
           };
           virtualisation.oci-containers.containers."danielnayloruk-search" = {
-            image = "ghcr.io/danie-1/sonic";
+            image = "ghcr.io/danie-1/sonic:v${version}";
             volumes = [
               "${docker-data-folder}/sonic:/usr/src/sonic/data:rw"
             ];
@@ -69,7 +71,7 @@
             ];
           };
           virtualisation.oci-containers.containers."danielnayloruk-site" = {
-            image = "ghcr.io/danie-1/danielnaylor.uk";
+            image = "ghcr.io/danie-1/danielnaylor.uk:v${version}";
             volumes = [
               "${notes-folder}:/base_folder:rw"
             ];
