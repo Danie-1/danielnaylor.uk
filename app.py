@@ -29,6 +29,7 @@ from generate_webpage import (
     term_name_to_number,
 )
 from html_fixing import fix_paginated_html
+from link_previews import get_preview
 from search import search_htmls
 from source_items import Item
 
@@ -168,6 +169,16 @@ def notes_html_paginated(year: str, term: str, course: str, html_file: str):
         return send_file(file)
     content = file.read_text()
     return fix_paginated_html(course, content)
+
+
+@app.route("/notes/<year>/<term>/<course>/HTML/_preview/<page>/<anchor>")
+def notes_link_preview(year: str, term: str, course: str, page: str, anchor: str):
+    """The preview shown for a link to page#anchor (see link_previews.py)."""
+    if not (folder := html_url_to_file_url(year, term, course)):
+        return abort(404)
+    if not (preview := get_preview(folder / "HTML_paginated", page, anchor)):
+        return abort(404)
+    return preview
 
 
 @app.route("/<alias>")

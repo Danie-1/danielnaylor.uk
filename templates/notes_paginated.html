@@ -57,6 +57,20 @@
 .subsectionHead {
   margin-top: 1em;
 }
+/* Keep wide maths and tables from making the whole page scroll sideways on
+   phones: they scroll on their own instead. Display maths sits in
+   single-cell equation-star tables, which otherwise grow to fit it. */
+.paginated-make4ht table.equation-star {
+  table-layout: fixed;
+}
+.paginated-make4ht div.tabular {
+  overflow-x: auto;
+}
+.paginated-make4ht mjx-container.mjx-too-wide {
+  display: block;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
 </style>
 {% endblock %}
 
@@ -66,4 +80,23 @@
 <div class="paginated-make4ht">
   {{ content|safe }}
 </div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+  // Inline maths wider than its line (e.g. an align* in a paragraph) gets a
+  // line of its own and scrolls sideways, instead of widening the page.
+  function markWideMaths() {
+    const inline = document.querySelectorAll('.paginated-make4ht mjx-container:not([display="true"])');
+    inline.forEach((m) => m.classList.remove("mjx-too-wide"));
+    const wide = [...inline].filter(
+      (m) => m.getBoundingClientRect().width > m.parentElement.closest("p, li, div").clientWidth,
+    );
+    wide.forEach((m) => m.classList.add("mjx-too-wide"));
+  }
+  markWideMaths();
+  addEventListener("resize", markWideMaths);
+</script>
+{% include "link_previews.html" %}
 {% endblock %}

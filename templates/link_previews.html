@@ -1,0 +1,271 @@
+{# Previews for links in the notes (the HTML comes from link_previews.py).
+   Mouse: hovering a link shows a popup, positioned with Floating UI.
+   Touch: tapping a link opens a bottom sheet instead of following the link.
+   Links inside a preview get previews of their own. #}
+<style>
+  .lp-popup,
+  .lp-sheet {
+    background: var(--bs-body-bg);
+    color: var(--bs-body-color);
+  }
+  .lp-content > * {
+    margin: 0;
+  }
+  .lp-content > li {
+    list-style: none;
+  }
+  /* The part of a long statement the link points at, e.g. item (b). */
+  .lp-content [data-preview-target] {
+    border-radius: 4px;
+    background: color-mix(in srgb, currentColor 7%, transparent);
+    outline: 0.3rem solid color-mix(in srgb, currentColor 7%, transparent);
+  }
+  a[aria-busy="true"] {
+    opacity: 0.5;
+  }
+
+  /* A theorem box is shown as it is; anything else as an excerpt. */
+  .lp-popup {
+    position: fixed;
+    z-index: 1080;
+    width: max-content;
+    max-width: min(40rem, calc(100vw - 1rem));
+    max-height: 45vh;
+    overflow: auto;
+    border-radius: 8px;
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 12%),
+      0 10px 24px -14px rgb(0 0 0 / 45%);
+    transition: opacity 0.12s;
+  }
+  .lp-popup:not(:has(> .lp-content > .colouredbox)) {
+    padding: 0.6rem 1rem 0.6rem 0.9rem;
+    border: 1px solid var(--bs-border-color);
+    border-left: 3px solid var(--bs-secondary-color);
+    border-radius: 2px 8px 8px 2px;
+  }
+
+  .lp-sheet {
+    margin: auto auto 0; /* at the bottom of the screen */
+    width: 100%;
+    max-width: 48rem;
+    max-height: 75vh;
+    padding: 0;
+    border: 0;
+    border-top: 1px solid var(--bs-border-color);
+    border-radius: 12px 12px 0 0;
+    text-align: left;
+    transition: transform 0.2s ease-out;
+  }
+  .lp-sheet[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  .lp-sheet::backdrop {
+    background: rgb(0 0 0 / 30%);
+  }
+  .lp-sheet header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.7rem 0.75rem 0.6rem 1rem;
+    touch-action: none; /* swiping it down closes the sheet */
+  }
+  #pagecontent a.lp-go-to {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--bs-link-color);
+    text-decoration: underline;
+  }
+  .lp-sheet-body {
+    outline: none;
+    overflow: auto;
+    padding: 0 1rem calc(1rem + env(safe-area-inset-bottom));
+  }
+  .lp-sheet-body > .lp-content:not(:has(> .colouredbox)) {
+    padding-left: 0.9rem;
+    border-left: 3px solid var(--bs-secondary-color);
+  }
+  html:has(.lp-sheet[open]) {
+    overflow: hidden; /* don't scroll the page behind a sheet */
+  }
+
+  @starting-style {
+    .lp-popup {
+      opacity: 0;
+    }
+    .lp-sheet[open] {
+      transform: translateY(100%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lp-popup,
+    .lp-sheet {
+      transition: none;
+    }
+  }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@floating-ui/core@1.8.0"></script>
+<script src="https://cdn.jsdelivr.net/npm/@floating-ui/dom@1.8.0"></script>
+<script>
+  (() => {
+    const root = document.querySelector(".paginated-make4ht");
+    const currentPage = location.pathname.split("/").pop();
+    const previews = new Map(); // preview URL -> Promise of its HTML (null if none)
+
+    // The link under an event, if it points at an anchor in these notes.
+    function previewableLink(event) {
+      const link = event.target.closest?.("a[href]");
+      if (!link || !root.contains(link) || link.matches(".lp-go-to")) return null;
+      const [page, id] = link.getAttribute("href").split("#");
+      if (!id || page.includes("/") || page.includes(":")) return null;
+      const target = { page: page || currentPage, id };
+      // Skip links inside the box they point at, e.g. a term in its own definition.
+      const box = target.page === currentPage && document.getElementById(id)?.closest(".colouredbox");
+      if (box && box.contains(link)) return null;
+      return { link, target };
+    }
+
+    function fetchPreview({ page, id }) {
+      const url = `_preview/${page}/${id}`;
+      if (!previews.has(url)) {
+        previews.set(url, fetch(url).then((r) => (r.ok ? r.text() : null), () => null));
+      }
+      return previews.get(url);
+    }
+
+    // Shows a preview in `el`, scrolled to the part the link points at.
+    function fill(el, html) {
+      el.innerHTML = html;
+      const part = el.querySelector("[data-preview-target]");
+      if (part) el.scrollTop = part.getBoundingClientRect().top - el.getBoundingClientRect().top - 16;
+    }
+
+    // ---- Mouse: popups ----
+
+    const popups = []; // open popups, outermost first: {link, el, stopUpdating}
+    let showTimer, hideTimer;
+
+    function closePopups(from = 0) {
+      for (const popup of popups.splice(from)) {
+        popup.stopUpdating();
+        popup.el.remove();
+      }
+    }
+
+    async function showPopup(link, target) {
+      const html = await fetchPreview(target);
+      if (!html || !link.matches(":hover")) return;
+      const depth = popups.findLastIndex((p) => p.el.contains(link)) + 1;
+      if (popups[depth]?.link === link) return; // already open
+      closePopups(depth);
+
+      const el = document.createElement("div");
+      el.className = "lp-popup";
+      root.append(el); // inside the notes, so their CSS applies
+      fill(el, html);
+      const { autoUpdate, computePosition, offset, flip, shift } = window.FloatingUIDOM;
+      const stopUpdating = autoUpdate(link, el, async () => {
+        const { x, y } = await computePosition(link, el, {
+          strategy: "fixed",
+          placement: "bottom-start",
+          middleware: [offset(6), flip(), shift({ padding: 8 })],
+        });
+        el.style.left = `${x}px`;
+        el.style.top = `${y}px`;
+      });
+      popups.push({ link, el, stopUpdating });
+    }
+
+    document.addEventListener("pointerover", (event) => {
+      if (event.pointerType !== "mouse") return;
+      const found = previewableLink(event);
+      if (!found) return;
+      clearTimeout(showTimer);
+      showTimer = setTimeout(() => showPopup(found.link, found.target), 350);
+    });
+
+    // Close the popups the mouse has left (keeping any it is still over).
+    document.addEventListener("pointerout", (event) => {
+      if (event.pointerType !== "mouse") return;
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => {
+        const keep = popups.findLastIndex((p) => p.el.matches(":hover") || p.link.matches(":hover"));
+        closePopups(keep + 1);
+      }, 250);
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closePopups();
+    });
+
+    // ---- Touch: bottom sheets ----
+
+    let lastPointerType = "mouse";
+    document.addEventListener("pointerdown", (event) => (lastPointerType = event.pointerType));
+
+    document.addEventListener("click", async (event) => {
+      if (lastPointerType === "mouse" || event.detail === 0) return; // mouse or keyboard
+      const found = previewableLink(event);
+      if (!found) return;
+      event.preventDefault();
+      found.link.setAttribute("aria-busy", "true");
+      const html = await fetchPreview(found.target);
+      found.link.removeAttribute("aria-busy");
+      if (html) openSheet(found.link, found.target, html);
+      else location.href = found.link.href; // nothing to preview: just follow the link
+    });
+
+    function openSheet(link, target, html) {
+      const sheet = document.createElement("dialog");
+      sheet.className = "lp-sheet";
+      sheet.innerHTML = `
+        <header>
+          <a class="lp-go-to"></a>
+          <button type="button" class="btn-close" aria-label="Close"></button>
+        </header>
+        <div class="lp-sheet-body" tabindex="-1" autofocus></div>`;
+      root.append(sheet); // inside the notes, so their CSS applies
+      sheet.showModal();
+      const body = sheet.querySelector(".lp-sheet-body");
+      fill(body, html);
+
+      const goTo = sheet.querySelector(".lp-go-to");
+      const section = body.querySelector("[data-section]")?.dataset.section;
+      goTo.href = link.href;
+      goTo.textContent =
+        target.page === currentPage ? "Show on this page" : section ? `Go to ${section}` : "Go to page";
+      goTo.addEventListener("click", () => {
+        root.querySelectorAll(".lp-sheet").forEach((s) => s.close());
+      });
+      sheet.querySelector(".btn-close").addEventListener("click", () => sheet.close());
+      sheet.addEventListener("click", (event) => {
+        if (event.target === sheet) sheet.close(); // a tap on the backdrop
+      });
+      sheet.addEventListener("close", () => sheet.remove());
+
+      // Swiping the header down closes the sheet.
+      const header = sheet.querySelector("header");
+      let swipeStart = null;
+      header.addEventListener("pointerdown", (event) => {
+        if (event.target.closest("a, button")) return;
+        swipeStart = event.clientY;
+        header.setPointerCapture(event.pointerId);
+      });
+      header.addEventListener("pointermove", (event) => {
+        if (swipeStart === null) return;
+        sheet.style.translate = `0 ${Math.max(0, event.clientY - swipeStart)}px`;
+      });
+      const endSwipe = (event) => {
+        if (swipeStart === null) return;
+        if (event.type === "pointerup" && event.clientY - swipeStart > 80) sheet.close();
+        swipeStart = null;
+        sheet.style.translate = "";
+      };
+      header.addEventListener("pointerup", endSwipe);
+      header.addEventListener("pointercancel", endSwipe);
+    }
+  })();
+</script>
